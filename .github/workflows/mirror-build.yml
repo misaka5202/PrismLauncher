@@ -25,7 +25,6 @@ jobs:
     timeout-minutes: 90
     env:
       QT_VERSION: '6.11.2'
-      QT_TARGET: windows-desktop-msvc2022_64
 
     steps:
       - name: Checkout
@@ -38,8 +37,10 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: ${{ env.QT_VERSION }}
-          target: ${{ env.QT_TARGET }}
-          modules: qt5compat qttools
+          target: desktop
+          setup-python: false
+          aqtsource: git+https://github.com/miurahr/aqtinstall.git@16db45a70b5905ad596941b223469bc86a56901e
+          modules: qtimageformats qtnetworkauth
           cache: true
 
       - name: Set up Ninja
