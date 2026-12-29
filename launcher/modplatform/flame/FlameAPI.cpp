@@ -66,6 +66,34 @@ QString FlameAPI::getModFileChangelog(int modId, int fileId)
     return changelog;
 }
 
+// Synchronous /mods/{id}/files query, used to substitute files CurseForge no
+// longer serves a download URL for (opted-out distribution or removed file).
+QJsonArray FlameAPI::getModFilesSync(int projectId)
+{
+    QEventLoop lock;
+    QJsonArray out;
+
+    auto netJob = makeShared<NetJob>(QString("Flame::ModFiles"), APPLICATION->network());
+    auto [action, response] =
+        Net::ApiRequest::makeByteArray(QString(BuildConfig.FLAME_BASE_URL + "/mods/%1/files?pageSize=50").arg(projectId));
+    netJob->addNetAction(action);
+
+    QObject::connect(netJob.get(), &NetJob::succeeded, netJob.get(), [&response, &out] {
+        auto doc = Json::requireDocument(*response, "Flame::ModFiles");
+        if (!doc) {
+            return;
+        }
+        out = doc->object()["data"].toArray();
+    });
+
+    QObject::connect(netJob.get(), &NetJob::finished, &lock, &QEventLoop::quit);
+
+    netJob->start();
+    lock.exec();
+
+    return out;
+}
+
 std::pair<Task::Ptr, QByteArray*> FlameAPI::getProjects(QStringList addonIds) const
 {
     auto netJob = makeShared<NetJob>(QString("Flame::GetProjects"), APPLICATION->network());

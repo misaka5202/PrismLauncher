@@ -40,6 +40,7 @@ class FileResolvingTask : public Task {
 
    private:
     void getFlameProjects();
+    void resolveMissingFiles();
 
    private: /* data */
     Flame::Manifest m_manifest;

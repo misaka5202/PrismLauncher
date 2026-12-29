@@ -187,8 +187,69 @@ void Flame::FileResolvingTask::netJobFinished(QByteArray* response)
     m_task->start();
 }
 
+void Flame::FileResolvingTask::resolveMissingFiles()
+{
+    auto const mcVersion = m_manifest.minecraft.version;
+    auto const& loaders = m_manifest.minecraft.modLoaders;
+
+    for (auto& entry : m_manifest.files) {
+        if (QUrl(entry.version.downloadUrl, QUrl::TolerantMode).isValid()) {
+            continue;
+        }
+        if (entry.projectId <= 0) {
+            continue;
+        }
+
+        auto const candidates = FlameAPI::getModFilesSync(entry.projectId);
+        QJsonObject best;
+        QString bestDate;
+        for (auto const& candidate : candidates) {
+            auto const obj = candidate.toObject();
+            if (obj["downloadUrl"].toString().isEmpty()) {
+                continue;
+            }
+            auto const versions = obj["gameVersions"].toVariant().toStringList();
+            if (!mcVersion.isEmpty() && !versions.contains(mcVersion)) {
+                continue;
+            }
+            auto const loader = obj["modLoader"].toString();
+            if (!loader.isEmpty() && loader != QLatin1String("common")) {
+                bool loaderMatches = false;
+                for (auto const& known : loaders) {
+                    if (known.id.compare(loader, Qt::CaseInsensitive) == 0) {
+                        loaderMatches = true;
+                        break;
+                    }
+                }
+                if (!loaderMatches) {
+                    continue;
+                }
+            }
+            auto const date = obj["fileDate"].toString();
+            if (best.isEmpty() || date > bestDate) {
+                best = obj;
+                bestDate = date;
+            }
+        }
+
+        if (best.isEmpty()) {
+            qWarning() << "No downloadable alternative found for" << entry.version.fileName;
+            continue;
+        }
+
+        qWarning() << "Substituting unavailable file" << entry.version.fileName << "with" << best["fileName"].toString();
+        entry.version.fileId = best["id"].toInt();
+        entry.version.fileName = best["fileName"].toString();
+        entry.version.downloadUrl = best["downloadUrl"].toString();
+        entry.version.date = best["fileDate"].toString();
+        entry.version.version = best["displayName"].toString();
+    }
+}
+
 void Flame::FileResolvingTask::getFlameProjects()
 {
+    resolveMissingFiles();
+
     setProgress(2, 3);
     QStringList addonIds;
     for (const auto& file : m_manifest.files) {

@@ -34,6 +34,7 @@ class FlameAPI final : public ResourceAPI {
     static std::pair<Task::Ptr, QByteArray*> matchFingerprints(const QList<uint>& fingerprints);
     static std::pair<Task::Ptr, QByteArray*> getFiles(const QStringList& fileIds);
     static std::pair<Task::Ptr, QByteArray*> getFile(const QString& addonId, const QString& fileId);
+    static QJsonArray getModFilesSync(int projectId);
 
     static std::pair<Task::Ptr, QByteArray*> getCategories(ModPlatform::ResourceType type);
     std::pair<Task::Ptr, QByteArray*> getModCategories() const override;
