@@ -632,6 +632,8 @@ set(PRISMUPDATER_SOURCES
     net/Logging.cpp
     net/Request.cpp
     net/Request.h
+    net/MirrorTable.cpp
+    net/MirrorTable.h
     net/NetJob.cpp
     net/NetJob.h
     net/NetUtils.h
