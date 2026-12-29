@@ -1,0 +1,80 @@
+name: mirror-build
+
+# Build the mirror patch on Windows and publish the binary as a workflow artifact.
+# CI only: no release, no tag, nothing is published. Run manually or on dev/* pushes.
+on:
+  push:
+    branches:
+      - 'dev/**'
+    paths:
+      - 'launcher/**'
+      - 'CMakeLists.txt'
+      - '.github/workflows/mirror-build.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: mirror-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      QT_VERSION: '6.11.2'
+      QT_TARGET: windows-desktop-msvc2022_64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Set up Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          target: ${{ env.QT_TARGET }}
+          modules: qt5compat qttools
+          cache: true
+
+      - name: Set up Ninja
+        uses: seanmiddleditch/gha-setup-ninja@v5
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake -B build -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_PREFIX_PATH="${env:Qt6_DIR}/../.." `
+            -DENABLE_QT6=ON `
+            -DBUILD_TESTING=OFF `
+            -DENABLE_LUPDATE=OFF `
+            -DENABLE_MIRROR_TESTS=OFF
+
+      - name: Build PrismLauncher
+        shell: pwsh
+        run: cmake --build build --target PrismLauncher --config Release
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $out = "artifact"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item "build/bin/PrismLauncher.exe" $out -ErrorAction Stop
+          $bin = Get-ChildItem "build/bin" -Recurse -File | Where-Object { $_.Extension -in '.dll','.pdb' }
+          Copy-Item $bin.FullName $out -ErrorAction SilentlyContinue
+          Compress-Archive -Path "$out/*" -DestinationPath "prism-mirror-windows-x64.zip" -Force
+          Get-ChildItem "prism-mirror-windows-x64.zip" | Select-Object Name, Length
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: prism-mirror-windows-x64
+          path: prism-mirror-windows-x64.zip
+          retention-days: 14
+          if-no-files-found: error

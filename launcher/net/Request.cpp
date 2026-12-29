@@ -39,6 +39,8 @@
 
 #include "Request.h"
 
+#include "net/MirrorTable.h"
+
 #include <QDateTime>
 #include <QFileInfo>
 #include <QHttpMultiPart>
@@ -153,6 +155,10 @@ void Request::executeTask()
             return;
     }
 
+    // Route through a configured mirror. The sink already keyed its cache on the
+    // logical URL above, so only the wire request changes.
+    request.setUrl(Mirror::rewrite(request.url()));
+
 #ifdef LAUNCHER_APPLICATION
     auto userAgent = APPLICATION->getUserAgent();
 #else
@@ -257,6 +263,9 @@ void Request::downloadError(QNetworkReply::NetworkError error)
         }
         if (m_errorResponse.size() > 0) {
             qCCritical(m_logCat) << getUid().toString() << "Response from server:" << m_errorResponse;
+        }
+        if (m_reply) {
+            Mirror::reportFailure(m_reply->url());
         }
         m_state = State::Failed;
     }
@@ -414,6 +423,9 @@ void Request::downloadFinished()
     }
 
     qCDebug(m_logCat) << getUid().toString() << "Request succeeded:" << m_url.toString();
+    if (m_reply) {
+        Mirror::reportSuccess(m_reply->url());
+    }
     emitSucceeded();
 }
 
