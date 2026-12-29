@@ -137,12 +137,12 @@ QVector<Rule> const& builtin()
           QStringLiteral("https://maven.quiltmc.org/repository/release/"),
           QStringLiteral("https://bmclapi2.bangbang93.com/maven/") },
 
-        // Mod platforms: MCIM. Off by default, enable with MirrorsDisabled="" and
-        // by adding these groups through MirrorsCustom if the mirror is healthy.
-        { QStringLiteral("mod"), QStringLiteral("https://api.modrinth.com/"), QStringLiteral("https://mod.mcimirror.top/modrinth/") },
-        { QStringLiteral("mod"), QStringLiteral("https://cdn.modrinth.com/"), QStringLiteral("https://mod.mcimirror.top/") },
-        { QStringLiteral("mod"), QStringLiteral("https://api.curseforge.com/"), QStringLiteral("https://mod.mcimirror.top/curseforge/") },
-        { QStringLiteral("mod"), QStringLiteral("https://edge.forgecdn.net/"), QStringLiteral("https://mod.mcimirror.top/") },
+        // Mod platforms: no builtin mirror. The former MCIM host (mod.mcimirror.top)
+        // answers 522 on every route, which turned each CurseForge GetProject call
+        // into a transport failure and pushed all modpack files into the blocked
+        // list. Both APIs are reachable directly and CurseForge ships a working
+        // key, so mod traffic stays on the official endpoints; add a group through
+        // MirrorsCustom only after probing a candidate host.
     };
     return rules;
 }

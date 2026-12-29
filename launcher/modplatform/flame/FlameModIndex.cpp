@@ -18,6 +18,22 @@ QString enumToString(int hashAlgorithm)
             return "md5";
     }
 }
+
+// CurseForge returns an empty downloadUrl for projects that opted out of
+// third-party distribution. The CDN still serves those files at a path derived
+// from the file id, so synthesize it instead of sending the mod to the blocked
+// list.
+QString cdnFallbackUrl(ModPlatform::IndexedVersion const& file)
+{
+    auto const id = file.fileId.toInt();
+    if (id <= 0 || file.fileName.isEmpty()) {
+        return {};
+    }
+    return QStringLiteral("https://mediafilez.forgecdn.net/files/%1/%2/%3")
+        .arg(id / 1000)
+        .arg(id % 1000)
+        .arg(file.fileName);
+}
 }  // namespace
 
 Result<> FlameMod::loadIndexedPackVersions(ModPlatform::IndexedPack& pack, const QJsonArray& arr)
@@ -90,6 +106,9 @@ Result<ModPlatform::IndexedVersion> FlameMod::loadIndexedPackVersion(const QJson
     file.downloadUrl = obj["downloadUrl"].toString();
     TRY_INTO(file.fileName, Json::requireString(obj, "fileName"))
     file.fileName = FS::RemoveInvalidPathChars(file.fileName);
+    if (file.downloadUrl.isEmpty()) {
+        file.downloadUrl = cdnFallbackUrl(file);
+    }
 
     TRY_INTO(const auto& releaseType, Json::requireInteger(obj, "releaseType"))
     ModPlatform::IndexedVersionType verType;
