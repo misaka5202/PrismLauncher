@@ -34,7 +34,7 @@ bool LoginWizardPage::validatePage()
 {
     // Leaving the wizard without any account would make the launcher unusable
     // until the user finds the account page, so create a local one instead.
-    if (APPLICATION->accounts()->accounts().isEmpty()) {
+    if (APPLICATION->accounts()->count() == 0) {
         auto account = MinecraftAccount::createOffline(QStringLiteral("Player"));
         APPLICATION->accounts()->addAccount(account);
         APPLICATION->accounts()->setDefaultAccount(account);

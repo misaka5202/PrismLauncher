@@ -14,6 +14,7 @@
 
 #pragma once
 
+#include <QIcon>
 #include <QWidget>
 
 #include "ui/pages/BasePage.h"
