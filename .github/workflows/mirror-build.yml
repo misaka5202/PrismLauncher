@@ -18,57 +18,56 @@ concurrency:
 
 permissions:
   contents: read
+  # vcpkg binary cache feed
+  packages: write
 
 jobs:
   build-windows:
-    runs-on: windows-latest
-    timeout-minutes: 90
+    runs-on: windows-2022
+    timeout-minutes: 150
+
     env:
+      ARTIFACT_NAME: Windows-MSVC-mirror
+      BUILD_PLATFORM: mirror
+      BUILD_TYPE: Release
+      CMAKE_PRESET: ci
       QT_VERSION: '6.11.2'
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: true
           fetch-depth: 1
 
-      - name: Set up Qt
-        uses: jurplel/install-qt-action@v4
+      # Reuse the repository's own dependency setup: MSVC dev shell, Qt, vcpkg manifest.
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-dependencies
         with:
-          version: ${{ env.QT_VERSION }}
-          target: desktop
-          setup-python: false
-          aqtsource: git+https://github.com/miurahr/aqtinstall.git@16db45a70b5905ad596941b223469bc86a56901e
-          modules: qtimageformats qtnetworkauth
-          cache: true
-
-      - name: Set up Ninja
-        uses: seanmiddleditch/gha-setup-ninja@v5
+          build-type: ${{ env.BUILD_TYPE }}
+          artifact-name: ${{ env.ARTIFACT_NAME }}
+          vcvars-arch: amd64
+          qt-version: ${{ env.QT_VERSION }}
 
       - name: Configure
-        shell: pwsh
-        run: |
-          cmake -B build -G Ninja `
-            -DCMAKE_BUILD_TYPE=Release `
-            -DCMAKE_PREFIX_PATH="${env:Qt6_DIR}/../.." `
-            -DENABLE_QT6=ON `
-            -DBUILD_TESTING=OFF `
-            -DENABLE_LUPDATE=OFF `
-            -DENABLE_MIRROR_TESTS=OFF
+        shell: bash
+        run: cmake --preset "$CMAKE_PRESET"
 
       - name: Build PrismLauncher
-        shell: pwsh
-        run: cmake --build build --target PrismLauncher --config Release
+        shell: bash
+        run: cmake --build --preset "$CMAKE_PRESET" --config "$BUILD_TYPE"
 
       - name: Package
         shell: pwsh
         run: |
           $out = "artifact"
           New-Item -ItemType Directory -Force -Path $out | Out-Null
-          Copy-Item "build/bin/PrismLauncher.exe" $out -ErrorAction Stop
-          $bin = Get-ChildItem "build/bin" -Recurse -File | Where-Object { $_.Extension -in '.dll','.pdb' }
-          Copy-Item $bin.FullName $out -ErrorAction SilentlyContinue
+          $exe = Get-ChildItem "build" -Recurse -Filter "PrismLauncher.exe" | Select-Object -First 1
+          if (-not $exe) { throw "PrismLauncher.exe not found under build/" }
+          Copy-Item $exe.FullName $out -ErrorAction Stop
+          $dir = $exe.Directory.FullName
+          Get-ChildItem $dir -File | Where-Object { $_.Extension -in '.dll','.pdb' } |
+            Copy-Item -Destination $out -ErrorAction SilentlyContinue
           Compress-Archive -Path "$out/*" -DestinationPath "prism-mirror-windows-x64.zip" -Force
           Get-ChildItem "prism-mirror-windows-x64.zip" | Select-Object Name, Length
 
