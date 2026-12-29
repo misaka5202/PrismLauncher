@@ -59,6 +59,7 @@
 
 #include "ui/pages/BasePageProvider.h"
 #include "ui/pages/global/APIPage.h"
+#include "ui/pages/global/MirrorPage.h"
 #include "ui/pages/global/AccountListPage.h"
 #include "ui/pages/global/AppearancePage.h"
 #include "ui/pages/global/ExternalToolsPage.h"
@@ -655,9 +656,17 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("MenuBarInsteadOfToolBar", false);
 
         m_settings->registerSetting("NumberOfConcurrentTasks", 10);
-        m_settings->registerSetting("NumberOfConcurrentDownloads", 6);
+        m_settings->registerSetting("NumberOfConcurrentDownloads", 16);
         m_settings->registerSetting("NetworkRetryLimit", 2);
         m_settings->registerSetting("RequestTimeout", 15);
+
+        // Mirror support (BMCLAPI / MCIM). Defaults make the mirror active on a
+        // fresh install; the settings page can turn it off or reorder it.
+        m_settings->registerSetting("MirrorsEnabled", true);
+        m_settings->registerSetting("MirrorsMode", QStringLiteral("mirrorfirst"));
+        m_settings->registerSetting("MirrorsModPlatforms", true);
+        m_settings->registerSetting("MirrorsCustom", QString());
+        m_settings->registerSetting("MirrorsDisabled", QString());
 
         QString defaultMonospace;
         int defaultSize = 11;
@@ -926,6 +935,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             m_globalSettingsProvider->addPage<JavaPage>();
             m_globalSettingsProvider->addPage<AccountListPage>();
             m_globalSettingsProvider->addPage<APIPage>();
+            m_globalSettingsProvider->addPage<MirrorPage>();
             m_globalSettingsProvider->addPage<ExternalToolsPage>();
             m_globalSettingsProvider->addPage<ProxyPage>();
         }

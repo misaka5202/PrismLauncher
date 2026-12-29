@@ -942,6 +942,8 @@ SET(LAUNCHER_SOURCES
     ui/pages/global/ProxyPage.h
     ui/pages/global/APIPage.cpp
     ui/pages/global/APIPage.h
+    ui/pages/global/MirrorPage.cpp
+    ui/pages/global/MirrorPage.h
 
     # GUI - platform pages
     ui/pages/modplatform/CustomPage.cpp
