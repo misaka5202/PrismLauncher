@@ -35,6 +35,10 @@ class FlameAPI final : public ResourceAPI {
     static std::pair<Task::Ptr, QByteArray*> getFiles(const QStringList& fileIds);
     static std::pair<Task::Ptr, QByteArray*> getFile(const QString& addonId, const QString& fileId);
     static QJsonArray getModFilesSync(int projectId);
+    static QJsonObject getModFileSync(int projectId, qint64 fileId);
+
+    /** CDN path rule fallback for files whose downloadUrl is hidden: files/{id/1000}/{id%1000}/{fileName}. */
+    static QString cdnFallbackUrl(qint64 fileId, const QString& fileName);
 
     static std::pair<Task::Ptr, QByteArray*> getCategories(ModPlatform::ResourceType type);
     std::pair<Task::Ptr, QByteArray*> getModCategories() const override;

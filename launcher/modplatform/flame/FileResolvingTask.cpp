@@ -189,9 +189,6 @@ void Flame::FileResolvingTask::netJobFinished(QByteArray* response)
 
 void Flame::FileResolvingTask::resolveMissingFiles()
 {
-    auto const mcVersion = m_manifest.minecraft.version;
-    auto const& loaders = m_manifest.minecraft.modLoaders;
-
     for (auto& entry : m_manifest.files) {
         if (QUrl(entry.version.downloadUrl, QUrl::TolerantMode).isValid()) {
             continue;
@@ -200,6 +197,26 @@ void Flame::FileResolvingTask::resolveMissingFiles()
             continue;
         }
 
+        // CurseForge hides downloadUrl for opted-out files, but the CDN still serves them by path rule.
+        auto const fileId = entry.version.fileId.isValid() ? entry.version.fileId.toLongLong()
+                                                          : static_cast<qint64>(entry.fileId);
+        if (fileId > 0) {
+            auto const fileObj = FlameAPI::getModFileSync(entry.projectId, fileId);
+            auto const url = FlameAPI::cdnFallbackUrl(fileId, fileObj["fileName"].toString());
+            if (!url.isEmpty()) {
+                qWarning() << "Restoring CDN URL for opted-out file" << entry.version.fileName;
+                entry.version.fileId = fileId;
+                entry.version.fileName = fileObj["fileName"].toString();
+                entry.version.downloadUrl = url;
+            }
+            if (QUrl(entry.version.downloadUrl, QUrl::TolerantMode).isValid()) {
+                continue;
+            }
+        }
+
+        // Last resort: fall back to the newest downloadable version of the same project.
+        auto const mcVersion = m_manifest.minecraft.version;
+        auto const& loaders = m_manifest.minecraft.modLoaders;
         auto const candidates = FlameAPI::getModFilesSync(entry.projectId);
         QJsonObject best;
         QString bestDate;

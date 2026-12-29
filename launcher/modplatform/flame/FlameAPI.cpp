@@ -5,6 +5,7 @@
 #include "FlameAPI.h"
 #include <algorithm>
 #include <optional>
+#include <QUrl>
 #include "BuildConfig.h"
 
 #include "Application.h"
@@ -84,6 +85,43 @@ QJsonArray FlameAPI::getModFilesSync(int projectId)
             return;
         }
         out = doc->object()["data"].toArray();
+    });
+
+    QObject::connect(netJob.get(), &NetJob::finished, &lock, &QEventLoop::quit);
+
+    netJob->start();
+    lock.exec();
+
+    return out;
+}
+
+QString FlameAPI::cdnFallbackUrl(qint64 fileId, const QString& fileName)
+{
+    if (fileId <= 0 || fileName.isEmpty())
+        return {};
+
+    return QStringLiteral("https://mediafilez.forgecdn.net/files/%1/%2/%3")
+        .arg(fileId / 1000)
+        .arg(fileId % 1000)
+        .arg(QString::fromUtf8(QUrl::toPercentEncoding(fileName)));
+}
+
+QJsonObject FlameAPI::getModFileSync(int projectId, qint64 fileId)
+{
+    QEventLoop lock;
+    QJsonObject out;
+
+    auto netJob = makeShared<NetJob>(QString("Flame::ModFile"), APPLICATION->network());
+    auto [action, response] = Net::ApiRequest::makeByteArray(
+        QString(BuildConfig.FLAME_BASE_URL + "/mods/%1/files/%2").arg(projectId).arg(fileId));
+    netJob->addNetAction(action);
+
+    QObject::connect(netJob.get(), &NetJob::succeeded, netJob.get(), [&response, &out] {
+        auto doc = Json::requireDocument(*response, "Flame::ModFile");
+        if (!doc) {
+            return;
+        }
+        out = doc->object()["data"].toObject();
     });
 
     QObject::connect(netJob.get(), &NetJob::finished, &lock, &QEventLoop::quit);
