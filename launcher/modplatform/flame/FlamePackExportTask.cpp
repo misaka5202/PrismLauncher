@@ -77,6 +77,13 @@ void FlamePackExportTask::collectFiles()
     pendingHashes.clear();
     resolvedFiles.clear();
 
+    // Including the mod files makes the pack self-contained: nothing is resolved against the
+    // CurseForge API, so the manifest keeps an empty file list and every file lands in overrides/.
+    if (m_options.includeFiles) {
+        buildZip();
+        return;
+    }
+
     m_options.instance->loaderModList()->update();
     connect(m_options.instance->loaderModList(), &ModFolderModel::updateFinished, this, &FlamePackExportTask::collectHashes);
 }

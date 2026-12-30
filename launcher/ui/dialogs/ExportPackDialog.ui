@@ -213,6 +213,16 @@
         </property>
        </widget>
       </item>
+      <item>
+       <widget class="QCheckBox" name="includeFiles">
+        <property name="toolTip">
+         <string>Pack the mod files themselves into overrides/, so importing the pack needs no downloads. The manifest keeps an empty file list.</string>
+        </property>
+        <property name="text">
+         <string>&amp;Include mod files (no downloads needed)</string>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>
@@ -228,6 +238,7 @@
  <tabstops>
   <tabstop>files</tabstop>
   <tabstop>optionalFiles</tabstop>
+  <tabstop>includeFiles</tabstop>
  </tabstops>
  <resources/>
  <connections>

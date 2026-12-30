@@ -43,8 +43,13 @@ ExportPackDialog::ExportPackDialog(MinecraftInstance* instance, QWidget* parent,
     m_ui->name->setText(instance->settings()->get("ExportName").toString());
     m_ui->version->setText(instance->settings()->get("ExportVersion").toString());
     m_ui->optionalFiles->setChecked(instance->settings()->get("ExportOptionalFiles").toBool());
+    m_ui->includeFiles->setChecked(instance->settings()->get("ExportIncludeFiles").toBool());
 
     connect(m_ui->recommendedMemoryCheckBox, &QCheckBox::toggled, m_ui->recommendedMemory, &QWidget::setEnabled);
+    connect(m_ui->includeFiles, &QCheckBox::toggled, m_ui->optionalFiles, [this](bool checked) {
+        m_ui->optionalFiles->setEnabled(!checked);
+    });
+    m_ui->optionalFiles->setEnabled(!m_ui->includeFiles->isChecked());
 
     if (m_provider == ModPlatform::ResourceProvider::MODRINTH) {
         setWindowTitle(tr("Export Modrinth Pack"));
@@ -144,6 +149,7 @@ void ExportPackDialog::done(int result)
     settings->set("ExportName", m_ui->name->text());
     settings->set("ExportVersion", m_ui->version->text());
     settings->set("ExportOptionalFiles", m_ui->optionalFiles->isChecked());
+    settings->set("ExportIncludeFiles", m_ui->includeFiles->isChecked());
 
     if (m_provider == ModPlatform::ResourceProvider::MODRINTH)
         settings->set("ExportSummary", m_ui->summary->toPlainText());
@@ -188,6 +194,7 @@ void ExportPackDialog::done(int result)
             options.version = m_ui->version->text();
             options.author = m_ui->author->text();
             options.optionalFiles = m_ui->optionalFiles->isChecked();
+            options.includeFiles = m_ui->includeFiles->isChecked();
             options.instance = m_instance;
             options.output = output;
             options.filter = std::bind(&FileIgnoreProxy::filterFile, m_proxy, std::placeholders::_1);

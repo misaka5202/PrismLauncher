@@ -29,6 +29,8 @@ struct FlamePackExportOptions {
     QString version;
     QString author;
     bool optionalFiles;
+    // Pack the mod files themselves instead of referencing them by project/file id.
+    bool includeFiles = false;
     MinecraftInstance* instance;
     QString output;
     MMCZip::FilterFileFunction filter;
