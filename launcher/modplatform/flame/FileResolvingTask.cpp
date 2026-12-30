@@ -20,6 +20,8 @@
 #include <algorithm>
 #include <utility>
 
+#include <QUrl>
+
 #include "Json.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/flame/FlameAPI.h"
@@ -189,10 +191,11 @@ void Flame::FileResolvingTask::netJobFinished(QByteArray* response)
 
 void Flame::FileResolvingTask::resolveMissingFiles()
 {
+    auto isForgeCdn = [](const QString& url) {
+        return QUrl(url, QUrl::TolerantMode).host().endsWith(QLatin1String("forgecdn.net"));
+    };
+
     for (auto& entry : m_manifest.files) {
-        if (QUrl(entry.version.downloadUrl, QUrl::TolerantMode).isValid()) {
-            continue;
-        }
         if (entry.projectId <= 0) {
             continue;
         }
@@ -200,15 +203,26 @@ void Flame::FileResolvingTask::resolveMissingFiles()
         // CurseForge hides downloadUrl for opted-out files, but the CDN still serves them by path rule.
         auto const fileId = entry.version.fileId.isValid() ? entry.version.fileId.toLongLong()
                                                           : static_cast<qint64>(entry.fileId);
-        if (fileId > 0) {
+        auto const currentUrl = entry.version.downloadUrl;
+
+        // A manifest may carry a URL built from a rewritten name (spaces dropped, "!" -> "-"),
+        // which the CDN answers with 404. Anything on the CurseForge CDN gets re-derived from the API.
+        if (fileId > 0 && (currentUrl.isEmpty() || isForgeCdn(currentUrl))) {
             auto const fileObj = FlameAPI::getModFileSync(entry.projectId, fileId);
-            auto const url = FlameAPI::cdnFallbackUrl(fileId, fileObj["fileName"].toString());
+            auto const apiName = fileObj["fileName"].toString();
+            auto url = fileObj["downloadUrl"].toString();
+            if (url.isEmpty() && !apiName.isEmpty()) {
+                url = FlameAPI::cdnFallbackUrl(fileId, apiName);
+            }
             if (!url.isEmpty()) {
-                qWarning() << "Restoring CDN URL for opted-out file" << entry.version.fileName;
+                qWarning() << "Restoring CDN URL for file" << entry.version.fileName << "->" << apiName;
                 entry.version.fileId = fileId;
-                entry.version.fileName = fileObj["fileName"].toString();
+                entry.version.fileName = apiName;
                 entry.version.downloadUrl = url;
             }
+        }
+
+        if (fileId > 0) {
             if (QUrl(entry.version.downloadUrl, QUrl::TolerantMode).isValid()) {
                 continue;
             }

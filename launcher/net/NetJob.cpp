@@ -59,9 +59,9 @@ NetJob::NetJob(const QString& jobName, QNetworkAccessManager* network, int maxCo
     if (maxConcurrent > 0) {
         setMaxConcurrent(maxConcurrent);
     } else {
-        // No usable setting (missing key, zero, negative): keep downloads parallel
-        // instead of falling back to the single-request default.
-        setMaxConcurrent(8);
+        // No usable setting (missing key, zero, negative): keep a few downloads in
+        // flight instead of falling back to the single-request default.
+        setMaxConcurrent(4);
     }
 }
 
